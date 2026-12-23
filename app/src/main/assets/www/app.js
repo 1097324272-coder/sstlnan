@@ -12,7 +12,7 @@
     };
   }
 
-  var LS = { sources: 'sstlnan.sources.v1', history: 'sstlnan.history.v1' };
+  var LS = { sources: 'sstlnan.sources.v1', history: 'sstlnan.history.v1', favorites: 'sstlnan.favorites.v1' };
   var CATS = { movie: '电影', tv: '剧集', anime: '动漫', short: '短剧' };
   var ANILIST_URL = 'https://graphql.anilist.co';
   var TVMAZE_BASE = 'https://api.tvmaze.com';
@@ -30,8 +30,11 @@
     searchSeq: 0,
     sources: loadJSON(LS.sources, []),
     history: loadJSON(LS.history, []),
+    favorites: loadJSON(LS.favorites, []),
     shortsIO: null
   };
+  state.favorites = Array.isArray(state.favorites) ? state.favorites.filter(function (x) { return x && x.key && x.title; }) : [];
+  state.favorites.forEach(function (item) { state.media.set(item.key, item); });
   var apiCache = new Map();
   var toastTimer = null;
 
@@ -253,6 +256,28 @@
   }
   function sourcesForMedia(key) {
     return state.sources.filter(function (s) { return s.mediaKey === key; });
+  }
+  function isFavorite(key) {
+    return state.favorites.some(function (item) { return item.key === key; });
+  }
+  function toggleFavorite(item) {
+    if (!item || !item.key) return;
+    if (isFavorite(item.key)) {
+      state.favorites = state.favorites.filter(function (x) { return x.key !== item.key; });
+      toast('已取消收藏');
+    } else {
+      state.favorites.unshift({
+        key: item.key, provider: item.provider, id: item.id, title: item.title,
+        subtitle: item.subtitle || '', poster: item.poster || '', banner: item.banner || '',
+        year: item.year || '', rating: item.rating || '', genres: item.genres || [],
+        overview: item.overview || '', status: item.status || '', episodes: item.episodes || 0,
+        official: item.official || '', badge: item.badge || '', kind: item.kind || 'tv'
+      });
+      toast('已加入收藏');
+    }
+    try { localStorage.setItem(LS.favorites, JSON.stringify(state.favorites)); } catch (e) { toast('收藏保存失败'); }
+    refreshOpenDetails();
+    if (state.tab === 'mine') renderMine();
   }
   function deleteSource(id) {
     var s = findSource(id);
@@ -495,6 +520,7 @@
       '<span class="tag tag-accent">' + esc(item.badge) + '</span></div>' +
       '</div></div>' +
       '<div class="detail-actions">' +
+      '<button class="btn ghost" data-action="toggle-favorite" data-key="' + esc(item.key) + '">' + (isFavorite(item.key) ? '★ 已收藏' : '☆ 收藏') + '</button>' +
       (linked.length
         ? '<button class="btn primary" data-action="play-source" data-id="' + esc(linked[0].id) + '">▶ 播放我的片源</button>'
         : '<button class="btn primary" data-action="add-source-for" data-key="' + esc(item.key) + '">＋ 添加我的片源</button>') +
@@ -846,10 +872,14 @@
     var sourceList = state.sources.length
       ? state.sources.map(sourceRowHtml).join('')
       : '<div class="panel-note">还没有片源。点右上角“＋”，填入你拥有合法播放权的 mp4 / m3u8 链接。</div>';
+    var favoriteList = state.favorites.length
+      ? '<div class="hscroll">' + state.favorites.map(cardHtml).join('') + '</div>'
+      : '<div class="panel-note">还没有收藏内容。打开影视详情页，点击“收藏”即可保存。</div>';
     view.innerHTML = '<div class="mine-head"><div class="mine-title">我的</div>' +
       '<div class="mine-sub">片源和播放记录都只保存在本机</div></div>' +
       '<div class="panel"><div class="panel-head"><h3>我的片源</h3>' +
       '<button class="btn small primary" data-action="add-source">＋ 添加</button></div>' + sourceList + '</div>' +
+      '<div class="panel"><div class="panel-head"><h3>我的收藏 <span>' + state.favorites.length + ' 部</span></h3></div>' + favoriteList + '</div>' +
       (recent.length
         ? '<div class="panel"><div class="panel-head"><h3>最近播放</h3></div>' +
           recent.map(function (x) {
@@ -904,7 +934,8 @@
       version: 1,
       exportedAt: new Date().toISOString(),
       sources: state.sources,
-      history: state.history
+      history: state.history,
+      favorites: state.favorites
     }, null, 2);
     var modal = openModal(
       '<h3>导出数据</h3>' +
@@ -964,9 +995,17 @@
       });
       added++;
     });
+    if (data && !Array.isArray(data) && Array.isArray(data.favorites)) {
+      var favMap = {};
+      state.favorites.forEach(function (x) { favMap[x.key] = x; });
+      data.favorites.forEach(function (x) {
+        if (x && x.key && x.title && !favMap[x.key]) { state.favorites.push(x); favMap[x.key] = x; state.media.set(x.key, x); }
+      });
+      try { localStorage.setItem(LS.favorites, JSON.stringify(state.favorites)); } catch (e) {}
+    }
     saveSources();
     closeModal();
-    toast('导入完成：新增 ' + added + (skipped ? '，跳过 ' + skipped : ''));
+    toast('导入完成：新增 ' + added + (skipped ? '，跳过 ' + skipped : '') + (data && data.favorites ? '，收藏已合并' : ''));
     renderCurrentTab();
     refreshOpenDetails();
   }
@@ -974,11 +1013,13 @@
     if (!window.confirm('确定清除全部片源和播放记录？\n此操作不可恢复。')) return;
     state.sources = [];
     state.history = [];
+    state.favorites = [];
     state.homeData = null;
     state.searchState = null;
     state.searchQuery = '';
     saveSources();
     saveHistory();
+    try { localStorage.setItem(LS.favorites, '[]'); } catch (e) {}
     closeModal();
     toast('已清除全部数据');
     renderCurrentTab();
@@ -1008,6 +1049,11 @@
       case 'delete-source':
         deleteSource(el.dataset.id);
         break;
+      case 'toggle-favorite': {
+        var favoriteItem = state.media.get(el.dataset.key);
+        if (favoriteItem) toggleFavorite(favoriteItem);
+        break;
+      }
       case 'add-source':
         openAddSource({});
         break;
