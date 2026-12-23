@@ -1148,7 +1148,7 @@
         break;
       case 'open-external': {
         var u = safeUrl(el.dataset.url);
-        if (u) window.open(u, '_blank');
+        if (u) window.location.href = u;
         break;
       }
       case 'export-data':
@@ -1217,7 +1217,7 @@
         break;
       case 'player-external': {
         var u2 = safeUrl(el.dataset.url);
-        if (u2) window.open(u2, '_blank');
+        if (u2) window.location.href = u2;
         break;
       }
       default:
