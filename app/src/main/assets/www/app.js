@@ -768,7 +768,11 @@
       if (!v) return;
       v.addEventListener('playing', function () {
         var hint = slides[i].querySelector('.short-play-hint');
-        if (hint) hint.classList.remove('show');
+        if (hint) { hint.textContent = '▶ 点击播放'; hint.classList.remove('show'); }
+      });
+      v.addEventListener('error', function () {
+        var hint = slides[i].querySelector('.short-play-hint');
+        if (hint) { hint.textContent = '播放失败，点击重试'; hint.classList.add('show'); }
       });
       v.addEventListener('click', function () {
         if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
@@ -842,7 +846,11 @@
       var hls = new window.Hls({ enableWorker: true, lowLatencyMode: false });
       video.__hls = hls;
       hls.on(window.Hls.Events.ERROR, function (evt, data) {
-        if (data && data.fatal) showMsg('播放失败：' + (data.details || 'HLS 错误'));
+        if (data && data.fatal) {
+          showMsg('播放失败：' + (data.details || 'HLS 错误') + '。请检查链接和网络后重试。');
+          try { hls.destroy(); } catch (e) {}
+          video.__hls = null;
+        }
       });
       hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
         hideMsg();
@@ -1123,10 +1131,14 @@
         var sl = el.closest ? el.closest('.short-slide') : null;
         var vv = sl ? sl.querySelector('video') : null;
         if (vv) {
+          if (vv.error) { vv.load(); }
           if (!vv.dataset.loaded && vv.dataset.src) { vv.src = vv.dataset.src; vv.dataset.loaded = '1'; }
           vv.muted = true;
           var pp = vv.play();
-          if (pp && pp.then) pp.then(function () { el.classList.remove('show'); }).catch(function () {});
+          if (pp && pp.then) pp.then(function () { el.textContent = '▶ 点击播放'; el.classList.remove('show'); }).catch(function () {
+            el.textContent = '无法自动播放，请检查片源';
+            el.classList.add('show');
+          });
         }
         break;
       }
