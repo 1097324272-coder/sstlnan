@@ -228,7 +228,13 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        if (webView != null) webView.onPause();
+        // Pause HTML5 media before the activity loses foreground focus.
+        if (webView != null) {
+            webView.evaluateJavascript(
+                    "(function(){document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})})()",
+                    null);
+            webView.onPause();
+        }
         super.onPause();
     }
 
