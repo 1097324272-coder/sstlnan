@@ -31,7 +31,8 @@
     sources: loadJSON(LS.sources, []),
     history: loadJSON(LS.history, []),
     favorites: loadJSON(LS.favorites, []),
-    shortsIO: null
+    shortsIO: null,
+    shortsActivate: null
   };
   state.favorites = Array.isArray(state.favorites) ? state.favorites.filter(function (x) { return x && x.key && x.title; }) : [];
   state.favorites.forEach(function (item) { state.media.set(item.key, item); });
@@ -325,6 +326,7 @@
   }
   function teardownShorts() {
     if (state.shortsIO) { try { state.shortsIO.disconnect(); } catch (e) {} state.shortsIO = null; }
+    state.shortsActivate = null;
   }
   function switchTab(tab) {
     if (state.tab === 'shorts') teardownShorts();
@@ -739,10 +741,11 @@
     var slides = $$('.short-slide', wrap);
     var videos = slides.map(function (sl) { return sl.querySelector('video'); });
     var current = -1;
-    function activate(index) {
-      if (index === current) return;
+    function activate(index, force) {
+      if (index === current && !force) return;
       current = index;
-      videos.forEach(function (v, i) {
+      state.shortsActivate = function () { if (current >= 0) activate(current, true); };
+    videos.forEach(function (v, i) {
         if (!v) return;
         if (i === index) {
           if (!v.dataset.loaded && v.dataset.src) {
@@ -1167,6 +1170,14 @@
       default:
         break;
     }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      pauseAllVideos();
+      return;
+    }
+    if (state.tab === 'shorts' && state.shortsActivate) state.shortsActivate();
   });
 
   document.addEventListener('submit', function (e) {
