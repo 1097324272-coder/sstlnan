@@ -371,6 +371,7 @@
       if (state.homeData) renderHomeSections(state.homeData);
       else renderHome(false);
     } else if (state.tab === 'shorts') renderShorts();
+    else if (state.tab === 'free') renderFreeLibrary();
     else if (state.tab === 'search') renderSearchResults();
     else if (state.tab === 'mine') renderMine();
   }
