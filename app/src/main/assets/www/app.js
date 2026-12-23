@@ -39,7 +39,8 @@
   var ANILIST_QUERY = 'query($page:Int,$perPage:Int,$search:String,$sort:[MediaSort]){Page(page:$page,perPage:$perPage){media(type:ANIME,isAdult:false,search:$search,sort:$sort){id title{romaji english native} coverImage{extraLarge large} bannerImage description(asHtml:false) averageScore episodes seasonYear status format genres}}}';
 
   var state = {
-    tab: 'home',\n    freeCategory: 'all',
+    tab: 'home',
+    freeCategory: 'all',
     overlays: [],
     modalStack: [],
     media: new Map(),
@@ -361,7 +362,8 @@
     renderTopbar();
     if (tab === 'home') renderHome(false);
     else if (tab === 'shorts') renderShorts();
-    else if (tab === 'free') renderFreeLibrary();\n    else if (tab === 'search') renderSearch();
+    else if (tab === 'free') renderFreeLibrary();
+    else if (tab === 'search') renderSearch();
     else if (tab === 'mine') renderMine();
   }
   function renderCurrentTab() {
