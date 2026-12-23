@@ -265,9 +265,32 @@
     refreshOpenDetails();
   }
   function addHistory(source) {
+    var previous = state.history.find(function (h) { return h.sourceId === source.id; });
     state.history = state.history.filter(function (h) { return h.sourceId !== source.id; });
-    state.history.unshift({ sourceId: source.id, title: source.title, time: Date.now() });
+    state.history.unshift({
+      sourceId: source.id,
+      title: source.title,
+      time: Date.now(),
+      currentTime: previous && Number(previous.currentTime) > 0 ? Number(previous.currentTime) : 0,
+      duration: previous && Number(previous.duration) > 0 ? Number(previous.duration) : 0
+    });
     if (state.history.length > 30) state.history.length = 30;
+    saveHistory();
+  }
+  function savePlaybackProgress(sourceId, video, force) {
+    if (!sourceId || !video || !isFinite(video.currentTime)) return;
+    var now = Date.now();
+    var last = Number(video.dataset.lastProgressSave || 0);
+    if (!force && now - last < 5000) return;
+    video.dataset.lastProgressSave = String(now);
+    var entry = state.history.find(function (h) { return h.sourceId === sourceId; });
+    if (!entry) {
+      entry = { sourceId: sourceId, title: (findSource(sourceId) || {}).title || '', time: now };
+      state.history.unshift(entry);
+    }
+    entry.currentTime = Math.max(0, video.currentTime || 0);
+    entry.duration = isFinite(video.duration) ? Math.max(0, video.duration) : 0;
+    entry.time = now;
     saveHistory();
   }
 
@@ -763,7 +786,22 @@
     var entry = { el: el, type: 'player', sourceId: source.id };
     pushOverlay(entry);
     addHistory(source);
-    attachStream(el.querySelector('#player-video'), url, el.querySelector('#player-msg'));
+    var playerVideo = el.querySelector('#player-video');
+    var savedProgress = state.history.find(function (h) { return h.sourceId === source.id; });
+    playerVideo.addEventListener('loadedmetadata', function () {
+      var resumeAt = savedProgress ? Number(savedProgress.currentTime) : 0;
+      var duration = playerVideo.duration;
+      if (resumeAt > 10 && isFinite(duration) && resumeAt < duration - 10) {
+        try { playerVideo.currentTime = resumeAt; toast('已从上次进度继续播放'); } catch (e) {}
+      }
+    });
+    playerVideo.addEventListener('timeupdate', function () { savePlaybackProgress(source.id, playerVideo, false); });
+    playerVideo.addEventListener('pause', function () { savePlaybackProgress(source.id, playerVideo, true); });
+    playerVideo.addEventListener('ended', function () {
+      var entry = state.history.find(function (h) { return h.sourceId === source.id; });
+      if (entry) { entry.currentTime = 0; saveHistory(); }
+    });
+    attachStream(playerVideo, url, el.querySelector('#player-msg'));
   }
   function attachStream(video, url, msgEl) {
     if (!video) return;
