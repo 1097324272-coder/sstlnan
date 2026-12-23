@@ -853,8 +853,13 @@
       (recent.length
         ? '<div class="panel"><div class="panel-head"><h3>最近播放</h3></div>' +
           recent.map(function (x) {
+            var progress = Number(x.h.currentTime) > 0 && Number(x.h.duration) > 0
+              ? Math.min(99, Math.floor(Number(x.h.currentTime) / Number(x.h.duration) * 100))
+              : 0;
             return '<button class="recent-row" data-action="play-source" data-id="' + esc(x.s.id) + '">' +
-              '<span class="recent-title">' + esc(x.s.title) + '</span>' +
+              '<span class="recent-title">' + esc(x.s.title) +
+              (progress ? '<small class="recent-progress">已观看 ' + progress + '% · 点击继续</small>' : '') +
+              '</span>' +
               '<span class="recent-time">' + esc(fmtTime(x.h.time)) + '</span></button>';
           }).join('') + '</div>'
         : '') +
