@@ -14,12 +14,32 @@
 
   var LS = { sources: 'sstlnan.sources.v1', history: 'sstlnan.history.v1', favorites: 'sstlnan.favorites.v1' };
   var CATS = { movie: '电影', tv: '剧集', anime: '动漫', short: '短剧' };
+  var FREE_CATEGORIES = [
+    { id: 'all', name: '全部' },
+    { id: 'movie', name: '电影' },
+    { id: 'tv', name: '电视剧' },
+    { id: 'anime', name: '动漫' },
+    { id: 'short', name: '短剧' },
+    { id: 'doc', name: '纪录片' }
+  ];
+  var FREE_RESOURCES = [
+    { category: 'movie', title: '经典电影资料库', source: 'Internet Archive', type: '开放媒体库', desc: '收录经典电影与历史影像。每部作品的版权状态、下载权限和地区限制都需要单独核对。', url: 'https://archive.org/details/feature_films' },
+    { category: 'movie', title: 'Wikimedia 电影与视频', source: 'Wikimedia Commons', type: '开放授权检索', desc: '检索可自由再利用的视频文件；打开具体文件页查看作者、许可和署名要求。', url: 'https://commons.wikimedia.org/w/index.php?search=feature+film&title=Special:MediaSearch&type=video' },
+    { category: 'tv', title: '央视网节目与剧集', source: '央视网', type: '官方平台观看', desc: '官方节目入口，具体内容是否免费、是否支持外部播放以节目页面规则为准。', url: 'https://tv.cctv.com/' },
+    { category: 'tv', title: 'Internet Archive 电视资料', source: 'Internet Archive', type: '资料检索', desc: '可查找历史电视影像和公共资料；不要把馆藏存在等同于每个节目都可自由再发布。', url: 'https://archive.org/details/television' },
+    { category: 'anime', title: 'Blender 开放动画电影', source: 'Blender Studio', type: '开放作品目录', desc: '官方开放动画作品。各作品许可可能不同，复用或下载前请查看作品的具体授权说明。', url: 'https://studio.blender.org/films/' },
+    { category: 'anime', title: 'Wikimedia 动画视频', source: 'Wikimedia Commons', type: '开放授权检索', desc: '查找动画类视频文件，逐条确认许可、作者署名和允许的使用方式。', url: 'https://commons.wikimedia.org/w/index.php?search=animation&title=Special:MediaSearch&type=video' },
+    { category: 'short', title: 'Blender 创作短片', source: 'Blender Studio', type: '开放作品目录', desc: '包含多部动画短片和创作项目；是否可在第三方 APP 内播放需按作品许可确认。', url: 'https://studio.blender.org/films/' },
+    { category: 'short', title: '开放授权短片检索', source: 'Wikimedia Commons', type: '开放授权检索', desc: '按短片关键词检索视频；必须逐条查看文件页的版权和许可说明。', url: 'https://commons.wikimedia.org/w/index.php?search=short+film&title=Special:MediaSearch&type=video' },
+    { category: 'doc', title: 'NASA 影像与视频资料库', source: 'NASA', type: '官方媒体资料库', desc: '航天、地球与科学影像。NASA 素材通常可按其媒体使用指引使用，但需留意第三方内容、标识和人物权利等例外。', url: 'https://images.nasa.gov/' },
+    { category: 'doc', title: 'Wikimedia 纪录片视频', source: 'Wikimedia Commons', type: '开放授权检索', desc: '可搜索纪录片与教育视频，打开单个文件页核对许可和署名条件。', url: 'https://commons.wikimedia.org/w/index.php?search=documentary&title=Special:MediaSearch&type=video' }
+  ];
   var ANILIST_URL = 'https://graphql.anilist.co';
   var TVMAZE_BASE = 'https://api.tvmaze.com';
   var ANILIST_QUERY = 'query($page:Int,$perPage:Int,$search:String,$sort:[MediaSort]){Page(page:$page,perPage:$perPage){media(type:ANIME,isAdult:false,search:$search,sort:$sort){id title{romaji english native} coverImage{extraLarge large} bannerImage description(asHtml:false) averageScore episodes seasonYear status format genres}}}';
 
   var state = {
-    tab: 'home',
+    tab: 'home',\n    freeCategory: 'all',
     overlays: [],
     modalStack: [],
     media: new Map(),
@@ -341,7 +361,7 @@
     renderTopbar();
     if (tab === 'home') renderHome(false);
     else if (tab === 'shorts') renderShorts();
-    else if (tab === 'search') renderSearch();
+    else if (tab === 'free') renderFreeLibrary();\n    else if (tab === 'search') renderSearch();
     else if (tab === 'mine') renderMine();
   }
   function renderCurrentTab() {
@@ -457,6 +477,33 @@
           '<button class="btn primary" data-action="home-refresh">重试</button></div>';
       }
     });
+  }
+
+  /* ---------- free legal media directory ---------- */
+  function renderFreeLibrary(category) {
+    if (category) state.freeCategory = category;
+    var selected = state.freeCategory || 'all';
+    var items = FREE_RESOURCES.filter(function (item) {
+      return selected === 'all' || item.category === selected;
+    });
+    var view = $('#view');
+    view.innerHTML = '<div class="free-head"><div class="free-kicker">OPEN & OFFICIAL MEDIA</div>' +
+      '<h1>免费正版专区</h1>' +
+      '<p>精选公开媒体库与官方观看入口。这里提供的是资源目录，不代表每个页面都能直接在本 APP 播放。</p></div>' +
+      '<div class="free-notice"><strong>播放与授权说明</strong><span>只有明确允许第三方播放或再利用的文件，才可添加为本地片源。平台网页入口请在原平台观看；禁止绕过会员、DRM 或访问限制。</span></div>' +
+      '<div class="chips free-chips">' + FREE_CATEGORIES.map(function (c) {
+        return '<button class="chip' + (c.id === selected ? ' active' : '') + '" data-action="free-filter" data-category="' + c.id + '">' + c.name + '</button>';
+      }).join('') + '</div>' +
+      '<div class="free-list">' + items.map(function (item) {
+        var label = FREE_CATEGORIES.find(function (c) { return c.id === item.category; });
+        return '<article class="free-card">' +
+          '<div class="free-card-top"><span class="free-category">' + esc(label ? label.name : '影视') + '</span><span class="free-type">' + esc(item.type) + '</span></div>' +
+          '<h3>' + esc(item.title) + '</h3><div class="free-source">' + esc(item.source) + '</div>' +
+          '<p>' + esc(item.desc) + '</p>' +
+          '<button class="btn small primary" data-action="open-external" data-url="' + esc(item.url) + '">打开官方资源 ↗</button>' +
+          '</article>';
+      }).join('') + '</div>' +
+      '<div class="free-foot">元数据目录不等于视频播放授权。授权信息以每个作品或文件的原始页面为准。</div>';
   }
 
   /* ---------- detail / overlay ---------- */
@@ -1045,6 +1092,9 @@
     if (!el) return;
     var action = el.dataset.action;
     switch (action) {
+      case 'free-filter':
+        renderFreeLibrary(el.dataset.category || 'all');
+        break;
       case 'home-refresh':
         state.homeData = null;
         renderHome(true);
