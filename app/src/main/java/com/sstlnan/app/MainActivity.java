@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT));
                 webView.setVisibility(View.GONE);
-                setImmersive(true);
+                applyImmersive(true);
             }
 
             @Override
@@ -195,10 +195,10 @@ public class MainActivity extends Activity {
             customViewCallback.onCustomViewHidden();
             customViewCallback = null;
         }
-        setImmersive(false);
+        applyImmersive(false);
     }
 
-    private void setImmersive(boolean fullscreen) {
+    private void applyImmersive(boolean fullscreen) {
         if (fullscreen) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
             View decor = getWindow().getDecorView();
