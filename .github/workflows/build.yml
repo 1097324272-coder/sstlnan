@@ -26,6 +26,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Check web app JavaScript syntax
+        run: node --check app/src/main/assets/www/app.js
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
