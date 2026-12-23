@@ -15,9 +15,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: Big5G
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,12 +23,22 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
       - name: Build debug APK
+        working-directory: Big5G
         run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Verify libxposed metadata
+        working-directory: Big5G
+        run: |
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -F "META-INF/xposed/java_init.list"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -F "META-INF/xposed/module.prop"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
