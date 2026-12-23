@@ -3,6 +3,10 @@ plugins {
 }
 
 android {
+    sourceSets {
+        getByName("main") { resources.srcDirs("src/main/resources") }
+    }
+
     namespace = "com.sstlnan.big5g"
     compileSdk = 35
 
