@@ -450,3 +450,25 @@ textarea.field { min-height: 86px; resize: vertical; line-height: 1.55; }
   -webkit-backdrop-filter: blur(8px);
 }
 .short-play-hint.show { display: flex; }
+
+
+/* ---------- free legal media directory ---------- */
+.free-head { padding: 8px 2px 14px; }
+.free-kicker { color: var(--accent); font-size: 10px; letter-spacing: 1.8px; font-weight: 800; }
+.free-head h1 { margin: 6px 0; font-size: 25px; font-weight: 800; }
+.free-head p, .free-card p { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.free-head p { margin: 0; }
+.free-notice { display: flex; flex-direction: column; gap: 5px; padding: 13px; border: 1px solid rgba(255, 200, 87, .22); border-radius: 13px; background: rgba(255, 200, 87, .07); margin-bottom: 14px; }
+.free-notice strong { font-size: 13px; color: #ffd98a; }
+.free-notice span { color: #c9c9d8; font-size: 11px; line-height: 1.65; }
+.free-chips { margin: 4px 0 16px; }
+.free-chips .chip.active { color: #fff; border-color: rgba(255,77,125,.55); background: rgba(255,77,125,.16); }
+.free-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.free-card { padding: 14px; border-radius: 15px; background: var(--card); border: 1px solid var(--line); }
+.free-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.free-category { color: #ffd5df; font-size: 10px; font-weight: 700; }
+.free-type { color: var(--muted); font-size: 10px; }
+.free-card h3 { margin: 8px 0 3px; font-size: 15px; }
+.free-source { color: var(--accent); font-size: 11px; }
+.free-card p { margin: 8px 0 12px; }
+.free-foot { padding: 14px 2px 8px; color: var(--muted); font-size: 10px; line-height: 1.7; text-align: center; }
