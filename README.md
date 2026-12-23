@@ -41,7 +41,11 @@
 
 仓库 Settings → Actions → General → Workflow permissions 建议选择 **Read and write permissions**。
 
-### 本地 Android Studio
+### 开发分支
+
+`dev/**` 分支推送代码时也会触发 APK 构建，便于在合并到 `main` 前验证改动。
+
+## 本地 Android Studio
 
 用 Android Studio 打开本目录，等待 Gradle 同步完成后：
 
